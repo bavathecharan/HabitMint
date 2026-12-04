@@ -1,0 +1,6 @@
+{
+  "name": "HabitMint",
+  "description": "Luxury habit tracker with streak multipliers, Recharts & D3 momentum analytics, Gemini AI habit planner, global gift card vault, charities, and ephemeral cash payouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

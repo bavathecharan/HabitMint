@@ -1,0 +1,626 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidTagList(tags) {
+      return tags is list
+        && tags.size() <= 5
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 24))
+        && (tags.size() <= 1 || (tags[1] is string && tags[1].size() >= 1 && tags[1].size() <= 24))
+        && (tags.size() <= 2 || (tags[2] is string && tags[2].size() >= 1 && tags[2].size() <= 24))
+        && (tags.size() <= 3 || (tags[3] is string && tags[3].size() >= 1 && tags[3].size() <= 24))
+        && (tags.size() <= 4 || (tags[4] is string && tags[4].size() >= 1 && tags[4].size() <= 24));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'email', 'pointsBalance', 'lifetimePoints',
+          'creditsBalance', 'consecutiveStreakDays', 'premiumActive', 'friendCode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'pointsBalance', 'lifetimePoints',
+          'creditsBalance', 'consecutiveStreakDays', 'lastActiveStreakDate',
+          'premiumActive', 'halfPriceBrandId', 'equippedBadgeId', 'equippedThemeId',
+          'friendCode', 'reminderTime', 'remindersEnabled', 'streakFreezeCount',
+          'studentEmail', 'studentTrialClaimed', 'proExpiresAt',
+          'phoneNumber', 'linkedPrimaryEmail', 'linkedPrimaryUid', 'identityLinkHash',
+          'referralCount', 'referredByCode', 'lastClaimedReferralId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.pointsBalance is number && data.pointsBalance >= 0 && data.pointsBalance <= 10000000
+        && data.lifetimePoints is number && data.lifetimePoints >= 0 && data.lifetimePoints <= 100000000
+        && data.creditsBalance is number && data.creditsBalance >= 0 && data.creditsBalance <= 1000000
+        && data.consecutiveStreakDays is int && data.consecutiveStreakDays >= 0 && data.consecutiveStreakDays <= 36500
+        && (!('lastActiveStreakDate' in data) || data.lastActiveStreakDate == null || (data.lastActiveStreakDate is string && data.lastActiveStreakDate.size() <= 20))
+        && data.premiumActive is bool
+        && (!('halfPriceBrandId' in data) || data.halfPriceBrandId == null || (data.halfPriceBrandId is string && data.halfPriceBrandId.size() <= 64))
+        && (!('equippedBadgeId' in data) || data.equippedBadgeId == null || (data.equippedBadgeId is string && data.equippedBadgeId.size() <= 64))
+        && (!('equippedThemeId' in data) || data.equippedThemeId == null || (data.equippedThemeId is string && data.equippedThemeId.size() <= 64))
+        && data.friendCode is string && data.friendCode.size() >= 9 && data.friendCode.size() <= 16 && data.friendCode.matches('^HM-[A-Z0-9]{6}$')
+        && (!('reminderTime' in data) || data.reminderTime == null || (data.reminderTime is string && data.reminderTime.size() <= 10))
+        && (!('remindersEnabled' in data) || data.remindersEnabled is bool)
+        && (!('streakFreezeCount' in data) || (data.streakFreezeCount is int && data.streakFreezeCount >= 0 && data.streakFreezeCount <= 100))
+        && (!('studentEmail' in data) || data.studentEmail == null || (data.studentEmail is string && data.studentEmail.size() >= 6 && data.studentEmail.size() <= 160 && data.studentEmail.matches('^[^@\\s]+@[^@\\s]+\\.[a-zA-Z]{2,}$')))
+        && (!('studentTrialClaimed' in data) || data.studentTrialClaimed is bool)
+        && (!('proExpiresAt' in data) || data.proExpiresAt == null || (data.proExpiresAt is string && data.proExpiresAt.size() <= 40))
+        && (!('phoneNumber' in data) || data.phoneNumber == null || (data.phoneNumber is string && data.phoneNumber.size() >= 8 && data.phoneNumber.size() <= 24 && data.phoneNumber.matches('^\\+?[0-9]{8,15}$')))
+        && (!('linkedPrimaryEmail' in data) || data.linkedPrimaryEmail == null || (data.linkedPrimaryEmail is string && data.linkedPrimaryEmail.size() >= 3 && data.linkedPrimaryEmail.size() <= 160))
+        && (!('linkedPrimaryUid' in data) || data.linkedPrimaryUid == null || isValidId(data.linkedPrimaryUid))
+        && (!('identityLinkHash' in data) || data.identityLinkHash == null || (data.identityLinkHash is string && data.identityLinkHash.size() == 64 && data.identityLinkHash.matches('^[a-f0-9]{64}$')))
+        && (!('referralCount' in data) || (data.referralCount is int && data.referralCount >= 0 && data.referralCount <= 10000))
+        && (!('referredByCode' in data) || data.referredByCode == null || (data.referredByCode is string && data.referredByCode.size() >= 9 && data.referredByCode.size() <= 16 && data.referredByCode.matches('^HM-[A-Z0-9]{6}$')))
+        && (!('lastClaimedReferralId' in data) || data.lastClaimedReferralId == null || isValidId(data.lastClaimedReferralId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHabit(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'title', 'category', 'tags', 'pointsReward',
+          'streakCount', 'totalCompletions', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'category', 'tags', 'pointsReward',
+          'streakCount', 'totalCompletions', 'lastCompletedDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['HEALTH', 'WORK', 'STUDY', 'MINDFULNESS', 'FITNESS', 'PERSONAL', 'WELLNESS', 'FINANCE', 'SOCIAL']
+        && isValidTagList(data.tags)
+        && data.pointsReward is int && data.pointsReward >= 5 && data.pointsReward <= 1000
+        && data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 36500
+        && data.totalCompletions is int && data.totalCompletions >= 0 && data.totalCompletions <= 100000
+        && (!('lastCompletedDate' in data) || data.lastCompletedDate == null || (data.lastCompletedDate is string && data.lastCompletedDate.size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'userId', 'date', 'completedHabitIds', 'totalHabitsCount', 'pointsEarned', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'date', 'completedHabitIds', 'totalHabitsCount', 'pointsEarned', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.date == dateKey
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.completedHabitIds is list && data.completedHabitIds.size() <= 100
+        && (data.completedHabitIds.size() == 0 || (data.completedHabitIds[0] is string && data.completedHabitIds[0].size() <= 128))
+        && data.totalHabitsCount is int && data.totalHabitsCount >= 0 && data.totalHabitsCount <= 200
+        && data.pointsEarned is number && data.pointsEarned >= 0 && data.pointsEarned <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGiftCard(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'templateId', 'brandName', 'brandCategory', 'dollarValue',
+          'title', 'code', 'tier', 'initialCredits', 'remainingCredits',
+          'pointsSpent', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'templateId', 'brandName', 'brandCategory', 'dollarValue',
+          'title', 'code', 'tier', 'initialCredits', 'remainingCredits',
+          'pointsSpent', 'status', 'deliveredToEmail', 'emailReceiptId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+        && data.brandCategory is string && data.brandCategory.size() >= 1 && data.brandCategory.size() <= 64
+        && data.dollarValue is number && data.dollarValue >= 1 && data.dollarValue <= 1000
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.code is string && data.code.size() >= 4 && data.code.size() <= 64
+        && data.tier is string && data.tier.size() >= 1 && data.tier.size() <= 32
+        && data.initialCredits is number && data.initialCredits >= 0 && data.initialCredits <= 100000
+        && data.remainingCredits is number && data.remainingCredits >= 0 && data.remainingCredits <= data.initialCredits
+        && data.pointsSpent is number && data.pointsSpent >= 0 && data.pointsSpent <= 10000000
+        && data.status in ['ACTIVE', 'DEPLETED']
+        && (!('deliveredToEmail' in data) || data.deliveredToEmail == null || (data.deliveredToEmail is string && data.deliveredToEmail.size() >= 3 && data.deliveredToEmail.size() <= 160))
+        && (!('emailReceiptId' in data) || data.emailReceiptId == null || (data.emailReceiptId is string && data.emailReceiptId.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUnlockedItem(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'itemId', 'title', 'itemType', 'creditsSpent', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'itemId', 'title', 'itemType', 'creditsSpent', 'giftCardId',
+          'deliveredToEmail', 'emailReceiptId', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.itemType in ['PLAYBOOK', 'THEME', 'BADGE']
+        && data.creditsSpent is number && data.creditsSpent >= 0 && data.creditsSpent <= 100000
+        && (!('giftCardId' in data) || data.giftCardId == null || (data.giftCardId is string && data.giftCardId.size() <= 128))
+        && (!('deliveredToEmail' in data) || data.deliveredToEmail == null || (data.deliveredToEmail is string && data.deliveredToEmail.size() >= 3 && data.deliveredToEmail.size() <= 160))
+        && (!('emailReceiptId' in data) || data.emailReceiptId == null || (data.emailReceiptId is string && data.emailReceiptId.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'type', 'amount', 'description', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'type', 'amount', 'description', 'receiptRef', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.type in ['EARN', 'REDEEM_CARD', 'SPEND_CARD', 'BANK_TRANSFER', 'DONATION', 'REVERSAL']
+        && data.amount is number && data.amount >= -10000000 && data.amount <= 10000000
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+        && (!('receiptRef' in data) || data.receiptRef == null || (data.receiptRef is string && data.receiptRef.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriend(data, userId, friendUid) {
+      return data.keys().hasAll([
+          'userId', 'friendUid', 'displayName', 'friendCode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'friendUid', 'displayName', 'friendCode', 'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.friendUid == friendUid
+        && isValidId(data.friendUid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.friendCode is string && data.friendCode.size() >= 9 && data.friendCode.size() <= 16 && data.friendCode.matches('^HM-[A-Z0-9]{6}$')
+        && (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'xp', 'level', 'consecutiveStreakDays',
+          'premiumActive', 'friendCode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'photoUrl', 'xp', 'level', 'consecutiveStreakDays',
+          'equippedBadgeId', 'premiumActive', 'friendCode', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.xp is number && data.xp >= 0 && data.xp <= 100000000
+        && data.level is int && data.level >= 1 && data.level <= 1000000
+        && data.consecutiveStreakDays is int && data.consecutiveStreakDays >= 0 && data.consecutiveStreakDays <= 36500
+        && (!('equippedBadgeId' in data) || data.equippedBadgeId == null || (data.equippedBadgeId is string && data.equippedBadgeId.size() <= 64))
+        && data.premiumActive is bool
+        && data.friendCode is string && data.friendCode.size() >= 9 && data.friendCode.size() <= 16 && data.friendCode.matches('^HM-[A-Z0-9]{6}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIdentityLink(data, linkHash) {
+      return data.keys().hasAll([
+          'linkHash', 'primaryUid', 'primaryEmail', 'linkedUids', 'linkedEmails',
+          'studentTrialClaimed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'linkHash', 'primaryUid', 'primaryEmail', 'linkedUids', 'linkedEmails',
+          'studentTrialClaimed', 'proExpiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.linkHash == linkHash
+        && data.linkHash is string && data.linkHash.size() == 64 && data.linkHash.matches('^[a-f0-9]{64}$')
+        && isValidId(data.primaryUid)
+        && data.primaryEmail is string && data.primaryEmail.size() >= 3 && data.primaryEmail.size() <= 160
+        && data.linkedUids is list && data.linkedUids.size() >= 1 && data.linkedUids.size() <= 10
+        && data.linkedUids[0] is string && data.linkedUids[0].size() >= 1 && data.linkedUids[0].size() <= 128
+        && data.linkedEmails is list && data.linkedEmails.size() >= 1 && data.linkedEmails.size() <= 10
+        && data.linkedEmails[0] is string && data.linkedEmails[0].size() >= 3 && data.linkedEmails[0].size() <= 160
+        && data.studentTrialClaimed is bool
+        && (!('proExpiresAt' in data) || data.proExpiresAt == null || (data.proExpiresAt is string && data.proExpiresAt.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralClaim(data, refereeUid) {
+      return data.keys().hasAll([
+          'refereeUid', 'refereeDisplayName', 'referrerUid', 'referralCode',
+          'rewardDays', 'claimedByReferrer', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'refereeUid', 'refereeDisplayName', 'referrerUid', 'referralCode',
+          'rewardDays', 'claimedByReferrer', 'createdAt', 'updatedAt'
+        ])
+        && data.refereeUid == refereeUid
+        && isValidId(data.refereeUid)
+        && data.refereeDisplayName is string && data.refereeDisplayName.size() >= 1 && data.refereeDisplayName.size() <= 80
+        && isValidId(data.referrerUid)
+        && data.referralCode is string && data.referralCode.size() >= 9 && data.referralCode.size() <= 16 && data.referralCode.matches('^HM-[A-Z0-9]{6}$')
+        && data.rewardDays == 60
+        && data.claimedByReferrer is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Match Blocks ---
+
+    // 1. Private User Profile (PII protected: owner-only read & write)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      // Sign-In Defaults: Must initialize with 0 points, 0 lifetime XP, 0 credits, 0 streak days
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().pointsBalance == 0
+        && incoming().lifetimePoints == 0
+        && incoming().creditsBalance == 0
+        && incoming().consecutiveStreakDays == 0
+        && (!('studentTrialClaimed' in incoming()) || incoming().studentTrialClaimed == false)
+        && (!('studentEmail' in incoming()) || incoming().studentEmail == null)
+        && (!('phoneNumber' in incoming()) || incoming().phoneNumber == null)
+        && (!('referralCount' in incoming()) || incoming().referralCount == 0)
+        && (!('referredByCode' in incoming()) || incoming().referredByCode == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Action-Based Update Pattern
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Habit earn/undo or balance update
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pointsBalance', 'lifetimePoints', 'consecutiveStreakDays', 'lastActiveStreakDate', 'updatedAt'
+          ]) ||
+          // Action: Gift card / charity / bank transfer redemption
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pointsBalance', 'creditsBalance', 'updatedAt'
+          ]) ||
+          // Action: Reward store spend
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'creditsBalance', 'equippedBadgeId', 'equippedThemeId', 'updatedAt'
+          ]) ||
+          // Action: Pro subscription, student 1-month trial, max-1 phone & max-1 student email linking, & half-price brand
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'premiumActive', 'halfPriceBrandId', 'streakFreezeCount',
+              'studentEmail', 'studentTrialClaimed', 'proExpiresAt',
+              'phoneNumber', 'linkedPrimaryEmail', 'linkedPrimaryUid', 'identityLinkHash', 'updatedAt'
+            ]) &&
+            (!('studentTrialClaimed' in existing()) || existing().studentTrialClaimed == false || incoming().studentTrialClaimed == true) &&
+            (!('studentEmail' in existing()) || existing().studentEmail == null || incoming().studentEmail == existing().studentEmail) &&
+            (!('phoneNumber' in existing()) || existing().phoneNumber == null || incoming().phoneNumber == existing().phoneNumber)
+          ) ||
+          // Action: Claim 60-day Pro reward from a verified referral record
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'premiumActive', 'proExpiresAt', 'streakFreezeCount', 'referralCount', 'lastClaimedReferralId', 'updatedAt'
+            ]) &&
+            incoming().lastClaimedReferralId is string &&
+            isValidId(incoming().lastClaimedReferralId) &&
+            get(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)).data.referrerUid == userId &&
+            get(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)).data.claimedByReferrer == false &&
+            getAfter(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)).data.claimedByReferrer == true
+          ) ||
+          // Action: Referee applies a referral code once (atomic with /referrals/{userId})
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'referredByCode', 'updatedAt'
+            ]) &&
+            (!('referredByCode' in existing()) || existing().referredByCode == null) &&
+            incoming().referredByCode is string &&
+            existsAfter(/databases/$(database)/documents/referrals/$(userId))
+          ) ||
+          // Action: Profile & reminder settings
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoUrl', 'equippedBadgeId', 'equippedThemeId', 'reminderTime', 'remindersEnabled', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // 2. User Habits Subcollection
+      match /habits/{habitId} {
+        allow get: if isValidId(userId) && isValidId(habitId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(habitId)
+          && isOwner(userId)
+          && isValidHabit(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(habitId)
+          && isOwner(userId)
+          && isValidHabit(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit habit details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'tags', 'pointsReward', 'updatedAt'
+            ]) ||
+            // Action: Complete or undo habit
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'streakCount', 'totalCompletions', 'lastCompletedDate', 'updatedAt'
+            ])
+          )
+          && parentUserExists(userId);
+
+        allow delete: if isValidId(userId) && isValidId(habitId) && isOwner(userId) && parentUserExists(userId);
+      }
+
+      // 3. Daily Logs Subcollection (7-day & 30-day charts)
+      match /dailyLogs/{dateKey} {
+        allow get: if isValidId(userId) && isValidId(dateKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(dateKey)
+          && isOwner(userId)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(dateKey)
+          && isOwner(userId)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().userId == existing().userId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedHabitIds', 'totalHabitsCount', 'pointsEarned', 'updatedAt'
+          ])
+          && parentUserExists(userId);
+
+        allow delete: if false;
+      }
+
+      // 4. Gift Card Vault Subcollection
+      match /giftCards/{cardId} {
+        allow get: if isValidId(userId) && isValidId(cardId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && isValidGiftCard(incoming(), userId)
+          && incoming().status == 'ACTIVE'
+          && incoming().remainingCredits == incoming().initialCredits
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        // Terminal State Locking: DEPLETED cards cannot be modified
+        allow update: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && existing().status != 'DEPLETED'
+          && isValidGiftCard(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().remainingCredits <= existing().remainingCredits
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'remainingCredits', 'status', 'updatedAt'
+          ])
+          && parentUserExists(userId);
+
+        allow delete: if false;
+      }
+
+      // 5. Reward Store Unlocked Items Subcollection
+      match /unlockedItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidUnlockedItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // 6. Immutable Transaction Ledger Subcollection
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && isValidTransaction(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // 7. Friends Subcollection
+      match /friends/{friendUid} {
+        allow get: if isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(friendUid)
+          && isOwner(userId)
+          && isValidFriend(incoming(), userId, friendUid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(friendUid) && isOwner(userId) && parentUserExists(userId);
+      }
+    }
+
+    // 8. Public Non-PII Leaderboard Collection
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 50;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().xp == 0
+        && incoming().level == 1
+        && incoming().consecutiveStreakDays == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoUrl', 'xp', 'level', 'consecutiveStreakDays',
+          'equippedBadgeId', 'premiumActive', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 9. Cryptographically Keyed Identity Links (only addressable by SHA-256 of phone + student email)
+    match /identityLinks/{linkHash} {
+      allow get: if isValidId(linkHash)
+        && linkHash.size() == 64
+        && linkHash.matches('^[a-f0-9]{64}$')
+        && isVerified();
+      allow list: if false;
+
+      allow create: if isValidId(linkHash)
+        && isVerified()
+        && isValidIdentityLink(incoming(), linkHash)
+        && incoming().primaryUid == request.auth.uid
+        && request.auth.uid in incoming().linkedUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && parentUserExists(request.auth.uid);
+
+      allow update: if isValidId(linkHash)
+        && isVerified()
+        && isValidIdentityLink(incoming(), linkHash)
+        && incoming().linkHash == existing().linkHash
+        && incoming().primaryUid == existing().primaryUid
+        && incoming().primaryEmail == existing().primaryEmail
+        && incoming().linkedUids.hasAll(existing().linkedUids)
+        && incoming().linkedEmails.hasAll(existing().linkedEmails)
+        && request.auth.uid in incoming().linkedUids
+        && (!existing().studentTrialClaimed || incoming().studentTrialClaimed == true)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'linkedUids', 'linkedEmails', 'studentTrialClaimed', 'proExpiresAt', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 10. One-Time Referral Records (60 free Pro days for referrer)
+    match /referrals/{refereeUid} {
+      allow get: if isValidId(refereeUid)
+        && isVerified()
+        && (request.auth.uid == refereeUid || (resource != null && resource.data.referrerUid == request.auth.uid));
+      allow list: if isVerified()
+        && (resource.data.referrerUid == request.auth.uid || resource.data.refereeUid == request.auth.uid);
+
+      allow create: if isValidId(refereeUid)
+        && isVerified()
+        && request.auth.uid == refereeUid
+        && isValidReferralClaim(incoming(), refereeUid)
+        && incoming().referrerUid != request.auth.uid
+        && incoming().rewardDays == 60
+        && incoming().claimedByReferrer == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/leaderboard/$(incoming().referrerUid));
+
+      allow update: if isValidId(refereeUid)
+        && isVerified()
+        && existing().claimedByReferrer == false
+        && existing().referrerUid == request.auth.uid
+        && isValidReferralClaim(incoming(), refereeUid)
+        && incoming().refereeUid == existing().refereeUid
+        && incoming().referrerUid == existing().referrerUid
+        && incoming().referralCode == existing().referralCode
+        && incoming().rewardDays == existing().rewardDays
+        && incoming().claimedByReferrer == true
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['claimedByReferrer', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

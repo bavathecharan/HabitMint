@@ -1,0 +1,17 @@
+{
+  "name": "HabitMint",
+  "short_name": "HabitMint",
+  "description": "Precision habit tracker with streak multipliers, momentum analytics, Minty AI planner, gift card vault, charities, and ephemeral cash payouts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0D11",
+  "theme_color": "#0B0D11",
+  "icons": [
+    {
+      "src": "/mint-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

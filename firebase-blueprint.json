@@ -1,0 +1,714 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and balances for HabitMint.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "pointsBalance": {
+          "type": "number"
+        },
+        "lifetimePoints": {
+          "type": "number"
+        },
+        "creditsBalance": {
+          "type": "number"
+        },
+        "consecutiveStreakDays": {
+          "type": "integer"
+        },
+        "lastActiveStreakDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "premiumActive": {
+          "type": "boolean"
+        },
+        "halfPriceBrandId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "equippedBadgeId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "equippedThemeId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "friendCode": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 16,
+          "pattern": "^HM-[A-Z0-9]{6}$"
+        },
+        "reminderTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "remindersEnabled": {
+          "type": "boolean"
+        },
+        "streakFreezeCount": {
+          "type": "integer"
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "studentTrialClaimed": {
+          "type": "boolean"
+        },
+        "proExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^\\+?[0-9]{8,15}$"
+        },
+        "linkedPrimaryEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "linkedPrimaryUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "identityLinkHash": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "referralCount": {
+          "type": "integer"
+        },
+        "referredByCode": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^HM-[A-Z0-9]{6}$"
+        },
+        "lastClaimedReferralId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "pointsBalance",
+        "lifetimePoints",
+        "creditsBalance",
+        "consecutiveStreakDays",
+        "premiumActive",
+        "friendCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A user daily habit with category, tags, streak count, and base reward.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "HEALTH",
+            "WORK",
+            "STUDY",
+            "MINDFULNESS",
+            "FITNESS",
+            "PERSONAL",
+            "WELLNESS",
+            "FINANCE",
+            "SOCIAL"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 5 custom #tags, max 24 chars each."
+        },
+        "pointsReward": {
+          "type": "integer"
+        },
+        "streakCount": {
+          "type": "integer"
+        },
+        "totalCompletions": {
+          "type": "integer"
+        },
+        "lastCompletedDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "tags",
+        "pointsReward",
+        "streakCount",
+        "totalCompletions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Per-day habit completion snapshot for 7-day momentum and 30-day history charts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "completedHabitIds": {
+          "type": "array"
+        },
+        "totalHabitsCount": {
+          "type": "integer"
+        },
+        "pointsEarned": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "date",
+        "completedHabitIds",
+        "totalHabitsCount",
+        "pointsEarned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GiftCard": {
+      "title": "GiftCard",
+      "description": "Redeemed gift card stored in user vault.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "templateId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "brandName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "brandCategory": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "dollarValue": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "tier": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "initialCredits": {
+          "type": "number"
+        },
+        "remainingCredits": {
+          "type": "number"
+        },
+        "pointsSpent": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "DEPLETED"]
+        },
+        "deliveredToEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "emailReceiptId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "templateId",
+        "brandName",
+        "brandCategory",
+        "dollarValue",
+        "title",
+        "code",
+        "tier",
+        "initialCredits",
+        "remainingCredits",
+        "pointsSpent",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UnlockedItem": {
+      "title": "UnlockedItem",
+      "description": "Reward Store item unlocked with gift card credits.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["PLAYBOOK", "THEME", "BADGE"]
+        },
+        "creditsSpent": {
+          "type": "number"
+        },
+        "giftCardId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "deliveredToEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "emailReceiptId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "itemId",
+        "title",
+        "itemType",
+        "creditsSpent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Immutable ledger of earned points, gift card redemptions, store spends, redacted bank transfers, donations, and reversals.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "EARN",
+            "REDEEM_CARD",
+            "SPEND_CARD",
+            "BANK_TRANSFER",
+            "DONATION",
+            "REVERSAL"
+          ]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "receiptRef": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "amount",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Friend": {
+      "title": "Friend",
+      "description": "Friend link in user's private social graph.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "friendCode": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^HM-[A-Z0-9]{6}$"
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "friendUid",
+        "displayName",
+        "friendCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII user ranking entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "xp": {
+          "type": "number"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "consecutiveStreakDays": {
+          "type": "integer"
+        },
+        "equippedBadgeId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "premiumActive": {
+          "type": "boolean"
+        },
+        "friendCode": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^HM-[A-Z0-9]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "xp",
+        "level",
+        "consecutiveStreakDays",
+        "premiumActive",
+        "friendCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IdentityLink": {
+      "title": "IdentityLink",
+      "description": "SHA-256 keyed identity link unifying multiple personal emails that share the same phone number and student email.",
+      "type": "object",
+      "properties": {
+        "linkHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "primaryUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "primaryEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "linkedUids": {
+          "type": "array"
+        },
+        "linkedEmails": {
+          "type": "array"
+        },
+        "studentTrialClaimed": {
+          "type": "boolean"
+        },
+        "proExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "linkHash",
+        "primaryUid",
+        "primaryEmail",
+        "linkedUids",
+        "linkedEmails",
+        "studentTrialClaimed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralClaim": {
+      "title": "ReferralClaim",
+      "description": "One-time referral record granting 60 free days of HabitMint Pro to the referrer.",
+      "type": "object",
+      "properties": {
+        "refereeUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "refereeDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "referrerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 16,
+          "pattern": "^HM-[A-Z0-9]{6}$"
+        },
+        "rewardDays": {
+          "type": "integer"
+        },
+        "claimedByReferrer": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "refereeUid",
+        "refereeDisplayName",
+        "referrerUid",
+        "referralCode",
+        "rewardDays",
+        "claimedByReferrer",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile with balances, streak state, Pro status, phone/student linking, and preferences."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User's daily habits."
+    },
+    "/users/{userId}/dailyLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Daily completion summaries for 7-day and 30-day analytics."
+    },
+    "/users/{userId}/giftCards/{cardId}": {
+      "schema": { "$ref": "#/entities/GiftCard" },
+      "description": "Redeemed gift cards in user's vault."
+    },
+    "/users/{userId}/unlockedItems/{itemId}": {
+      "schema": { "$ref": "#/entities/UnlockedItem" },
+      "description": "Reward Store playbooks, themes, and badges unlocked by the user."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Points, gift card, charity, and redacted bank transfer transaction ledger."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/Friend" },
+      "description": "Friends added by the user via HM-XXXXXX friend codes."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard entries ranked by XP."
+    },
+    "/identityLinks/{linkHash}": {
+      "schema": { "$ref": "#/entities/IdentityLink" },
+      "description": "Cryptographically keyed identity links unifying multiple personal emails with matching phone number and student email."
+    },
+    "/referrals/{refereeUid}": {
+      "schema": { "$ref": "#/entities/ReferralClaim" },
+      "description": "One-time referral records granting 60 days of free Pro to referrers."
+    }
+  }
+}
